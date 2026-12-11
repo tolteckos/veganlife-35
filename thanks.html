@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Ευχαριστούμε · Vegan Life NGO</title>
+  <style>
+    :root { --green-900: #0B4F43; --green-700: #167A65; --lime: #B9D83B; --cream: #F7F5EF; --mint: #EAF3EE; --charcoal: #1E2421; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--green-900); color: var(--charcoal); font: 17px/1.65 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { width: min(560px, 100%); background: #fff; border-radius: 22px; padding: 36px 28px; text-align: center; }
+    .mark { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background: var(--mint); color: var(--green-700); align-items: center; justify-content: center; margin-bottom: 18px; }
+    h1 { color: var(--green-900); font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 14px; }
+    p { margin: 0 0 12px; }
+    .muted { color: #53635B; font-size: .92rem; }
+    .actions { display: grid; gap: 10px; margin-top: 26px; }
+    a.button { display: block; padding: 14px 20px; border-radius: 10px; font-weight: 650; text-decoration: none; }
+    .primary { background: var(--green-900); color: #fff; }
+    .secondary { border: 1px solid var(--green-900); color: var(--green-900); }
+    .lang { margin-top: 22px; font-size: .85rem; }
+    .lang button { background: none; border: 0; color: var(--green-700); text-decoration: underline; cursor: pointer; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span>
+    <h1 data-t="title">Είσαι πλέον ένας από τους 35.</h1>
+    <p data-t="one">Η μηνιαία σου στήριξη ξεκίνησε. Χάρη σε σένα, η δωρεάν εκπαίδευση για τον βιγκανισμό στην Ελλάδα συνεχίζει, κάθε μήνα.</p>
+    <p class="muted" data-t="two">Θα λάβεις email επιβεβαίωσης από το Stripe. Μπορείς να διαχειριστείς ή να διακόψεις τη στήριξή σου όποτε θέλεις.</p>
+    <div class="actions">
+      <a class="button primary" data-t="share" href="https://wa.me/?text=https%3A%2F%2Fveganlife.gr%2F35">Μοιράσου τη σελίδα με έναν φίλο</a>
+      <a class="button secondary" data-t="back" href="https://veganlife.gr/35?lang=el">Επιστροφή στο veganlife.gr</a>
+    </div>
+    <p class="lang"><button type="button" data-lang="el">Ελληνικά</button> · <button type="button" data-lang="en">English</button></p>
+  </main>
+  <script>
+    (() => {
+      const copy = {
+        en: {
+          title: "You are now one of the 35.",
+          one: "Your monthly support has started. Thanks to you, free vegan education in Greece keeps going, every month.",
+          two: "You will receive a confirmation email from Stripe. You can manage or cancel your support at any time.",
+          share: "Share the page with a friend",
+          back: "Back to veganlife.gr",
+          pageTitle: "Thank you · Vegan Life NGO"
+        }
+      };
+      const greek = {};
+      document.querySelectorAll("[data-t]").forEach(n => { greek[n.dataset.t] = n.textContent; });
+      greek.pageTitle = document.title;
+      copy.el = greek;
+      function set(lang) {
+        const c = copy[lang] || copy.el;
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-t]").forEach(n => { n.textContent = c[n.dataset.t]; });
+        document.title = c.pageTitle;
+        document.querySelector('[data-t="back"]').href = "https://veganlife.gr/35?lang=" + lang;
+      }
+      document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => set(b.dataset.lang)));
+      const lang = new URLSearchParams(location.search).get("lang");
+      if (lang === "en") set("en");
+    })();
+  </script>
+</body>
+</html>

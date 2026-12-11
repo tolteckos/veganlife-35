@@ -128,6 +128,20 @@ h3 { font-size: 1.4rem; line-height: 1.25; letter-spacing: -.03em; }
 .amount-option input:focus-visible + .amount-face { outline: 3px solid var(--green-700); outline-offset: 4px; }
 .recommended { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--lime); color: var(--green-900); padding: 3px 5px; border-radius: 4px; white-space: nowrap; font-size: .6875rem; line-height: 1.5; font-weight: 750; }
 .donation-submit { width: 100%; margin-top: 18px; }
+.amount-option-other .amount-face strong { font-size: 1.15rem; }
+.amount-option-other .amount-face small { text-align: center; line-height: 1.25; }
+.custom-amount { margin-top: 14px; }
+.custom-amount > label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+.custom-amount-field { display: flex; align-items: center; gap: 8px; border: 2px solid var(--green-900); border-radius: 10px; padding: 6px 14px; background: white; }
+.custom-amount-field:focus-within { box-shadow: 0 0 0 4px #167A6533; }
+.custom-amount-currency { font-size: 1.5rem; font-weight: 700; color: var(--green-900); }
+.custom-amount-field input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 1.5rem; font-weight: 700; color: var(--green-900); padding: 6px 0; background: transparent; }
+.custom-amount-suffix { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.custom-amount-hint { font-size: .76rem; color: var(--muted); margin-top: 8px; }
+.custom-amount.is-invalid .custom-amount-field { border-color: var(--coral); }
+.custom-amount.is-invalid .custom-amount-hint { color: #B3303E; }
+.donation-submit[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
 .checkout-note { color: var(--muted); font-size: .78rem; line-height: 1.5; margin: 10px 0 8px; }
 .manage-support { display: inline-flex; align-items: center; min-height: 44px; font-size: .78rem; text-underline-offset: 3px; }
 .trust-note { display: flex; align-items: flex-start; justify-content: center; gap: 6px; text-align: center; font-size: .7rem; line-height: 1.6; color: var(--muted); margin-top: 12px; }
@@ -423,10 +437,20 @@ body { padding-bottom: calc(var(--mobile-bar-height, 82px) + env(safe-area-inset
                 <label class="amount-option"><input type="radio" name="amount" value="5"><span class="amount-face"><strong>€5</strong><small data-i18n="perMonth">/ month</small></span></label>
                 <label class="amount-option"><input type="radio" name="amount" value="10" checked><span class="amount-face"><span class="recommended" data-i18n="recommended">Recommended</span><strong>€10</strong><small data-i18n="perMonth">/ month</small></span></label>
                 <label class="amount-option"><input type="radio" name="amount" value="20"><span class="amount-face"><strong>€20</strong><small data-i18n="perMonth">/ month</small></span></label>
+                <label class="amount-option amount-option-other"><input type="radio" name="amount" value="custom"><span class="amount-face"><strong data-i18n="otherAmount">Other</strong><small data-i18n="yourAmount">your amount</small></span></label>
+              </div>
+              <div class="custom-amount" id="custom-amount" hidden>
+                <label for="custom-amount-input" data-i18n="customAmountLabel">Your monthly amount</label>
+                <div class="custom-amount-field">
+                  <span class="custom-amount-currency" aria-hidden="true">€</span>
+                  <input id="custom-amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="15" maxlength="7" aria-describedby="custom-amount-hint">
+                  <span class="custom-amount-suffix" data-i18n="perMonth">/ month</span>
+                </div>
+                <p class="custom-amount-hint" id="custom-amount-hint" data-custom-hint=""></p>
               </div>
             </fieldset>
             <a id="donation-submit" class="button button-primary donation-submit" href="https://donate.stripe.com/dRm4gy5gm0tA9vH9t0eQM05?locale=en" target="_top" data-event="donation_cta" data-location="donation-card"><span data-i18n="supportMonthly">I'M IN · SUPPORT MONTHLY</span><svg class="icon" aria-hidden="true"><use href="#arrow"></use></svg></a>
-            <p class="trust-note"><svg class="icon" aria-hidden="true"><use href="#lock"></use></svg><span data-i18n="trustNote">From €5/month · Cancel anytime · Secure payment via Stripe</span></p>
+            <p class="trust-note"><svg class="icon" aria-hidden="true"><use href="#lock"></use></svg><span data-i18n="trustNote">Any amount from €2/month · Cancel anytime · Secure payment via Stripe</span></p>
             <p class="checkout-note" data-i18n="checkoutNote">You continue to Stripe to confirm your monthly donation. Your card is charged each month until you cancel.</p>
             <a class="manage-support" href="https://billing.stripe.com/p/login/eVqcN438ea4a8rDcFceQM00" target="_top" data-i18n="manageSupport">Manage / cancel your monthly support</a>
             <noscript><p class="noscript-notice">With JavaScript disabled, the button opens the €10 monthly option. / Χωρίς JavaScript, το κουμπί ανοίγει τη μηνιαία επιλογή των €10.</p></noscript>
@@ -660,6 +684,11 @@ const peopleGridMode = "phase";
 
 // Public, live Stripe Payment Links. Each price is fixed in Stripe as EUR/month.
 // Never add API secrets here. A checkout visit is not a completed donation.
+// "Other amount": the server creates a Stripe Checkout page for any monthly amount.
+const customAmountEndpoint = "supporters-api/checkout.php";
+const customAmountMin = 2;
+const customAmountMax = 1000;
+
 const stripePaymentLinks = Object.freeze({
   5: "https://donate.stripe.com/7sYfZg38e2BI9vH9t0eQM04",
   10: "https://donate.stripe.com/dRm4gy5gm0tA9vH9t0eQM05",
@@ -703,7 +732,13 @@ const stripePaymentLinks = Object.freeze({
       perMonth: "/ μήνα",
       recommended: "Προτεινόμενο",
       supportMonthly: "ΕΙΜΑΙ ΜΕΣΑ · ΣΤΗΡΙΖΩ ΚΑΘΕ ΜΗΝΑ",
-      trustNote: "Από 5€/μήνα · Διακοπή οποιαδήποτε στιγμή · Ασφαλής πληρωμή μέσω Stripe",
+      trustNote: "Όποιο ποσό θέλεις από 2€/μήνα · Διακοπή οποιαδήποτε στιγμή · Ασφαλής πληρωμή μέσω Stripe",
+      otherAmount: "Άλλο",
+      yourAmount: "δικό σου ποσό",
+      customAmountLabel: "Το μηνιαίο ποσό σου",
+      customHintDefault: "Γράψε όποιο ποσό θέλεις, από {min}€ έως {max}€ τον μήνα.",
+      customHintInvalid: "Γράψε ένα ποσό από {min}€ έως {max}€, π.χ. 3 ή 7,50.",
+      customHintOk: "{amount}€ κάθε μήνα. Ευχαριστούμε!",
       checkoutNote: "Συνεχίζεις στο Stripe για να επιβεβαιώσεις τη μηνιαία δωρεά σου. Η κάρτα σου χρεώνεται κάθε μήνα μέχρι να ακυρώσεις.",
       manageSupport: "Διαχείριση / διακοπή της μηνιαίας στήριξής σου",
       progressLabel: "Μηνιαίοι υποστηρικτές μέχρι τώρα",
@@ -845,6 +880,9 @@ const stripePaymentLinks = Object.freeze({
     en: {
       matchingText: "Your early decision unlocks up to €1,050 of extra support for next year's free education and Veganuary in Greece. It is released only if the first {n} monthly supporters join before the public launch.",
       progressRemaining: "Only {n} more needed to reach {target}.",
+      customHintDefault: "Type any amount from €{min} to €{max} a month.",
+      customHintInvalid: "Enter an amount from €{min} to €{max}, e.g. 3 or 7.50.",
+      customHintOk: "€{amount} every month. Thank you!",
       progressRemainingOne: "Only 1 more needed to reach {target}.",
       progressReached: "{target} reached. The next milestone starts now.",
       progressComplete: "The 35 are complete. Every extra person makes 2027 even steadier.",
@@ -1037,9 +1075,41 @@ const stripePaymentLinks = Object.freeze({
   });
 
   /* ----- checkout link ----- */
+  const customBox = document.getElementById("custom-amount");
+  const customInput = document.getElementById("custom-amount-input");
+  const customHint = document.querySelector("[data-custom-hint]");
+  const formatEuro = value => (Number.isInteger(value) ? String(value) : value.toFixed(2)).replace(".", language === "el" ? "," : ".");
+  function parseCustomAmount() {
+    const raw = customInput.value.trim().replace(/\s/g, "").replace(",", ".");
+    if (!/^\d{1,4}(\.\d{1,2})?$/.test(raw)) return null;
+    const value = Math.round(Number(raw) * 100) / 100;
+    return value >= customAmountMin && value <= customAmountMax ? value : null;
+  }
   function updateCheckoutLink() {
     const selected = document.querySelector('input[name="amount"]:checked')?.value;
     const checkout = document.getElementById("donation-submit");
+    const limits = { min: formatEuro(customAmountMin), max: formatEuro(customAmountMax) };
+    customBox.hidden = selected !== "custom";
+    if (selected === "custom") {
+      const amount = parseCustomAmount();
+      const typed = customInput.value.trim() !== "";
+      customBox.classList.toggle("is-invalid", typed && amount === null);
+      customHint.textContent = amount !== null
+        ? fill(translate("customHintOk"), { amount: formatEuro(amount) })
+        : fill(translate(typed ? "customHintInvalid" : "customHintDefault"), limits);
+      if (amount === null) {
+        checkout.removeAttribute("href");
+        checkout.setAttribute("aria-disabled", "true");
+        return;
+      }
+      const url = new URL(customAmountEndpoint, location.href);
+      url.searchParams.set("amount", amount.toFixed(2));
+      url.searchParams.set("lang", language);
+      checkout.href = url.href;
+      checkout.removeAttribute("aria-disabled");
+      checkout.setAttribute("aria-label", `${translate("supportMonthly")} — €${formatEuro(amount)} ${translate("perMonth")}`);
+      return;
+    }
     const paymentLink = stripePaymentLinks[selected];
     if (!paymentLink) {
       checkout.removeAttribute("href");
@@ -1053,7 +1123,22 @@ const stripePaymentLinks = Object.freeze({
     checkout.setAttribute("aria-label", `${translate("supportMonthly")} — €${selected} ${translate("perMonth")}`);
   }
   document.querySelectorAll('input[name="amount"]').forEach(input => {
-    input.addEventListener("change", updateCheckoutLink);
+    input.addEventListener("change", () => {
+      updateCheckoutLink();
+      if (input.value === "custom" && input.checked) customInput.focus();
+    });
+  });
+  customInput.addEventListener("input", updateCheckoutLink);
+  customInput.addEventListener("focus", () => {
+    const radio = document.querySelector('input[name="amount"][value="custom"]');
+    if (!radio.checked) { radio.checked = true; updateCheckoutLink(); }
+  });
+  customInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") { event.preventDefault(); document.getElementById("donation-submit").click(); }
+  });
+  document.getElementById("donation-submit").addEventListener("click", event => {
+    // With "Other" selected but no valid amount yet, guide the person to the field.
+    if (!event.currentTarget.hasAttribute("href")) { event.preventDefault(); customInput.focus(); customBox.classList.add("is-invalid"); }
   });
   document.querySelector(".amount-fieldset").disabled = false;
   window.addEventListener("pageshow", () => { updateCheckoutLink(); refreshLiveCount(); });

@@ -40,6 +40,12 @@ const peopleGridMode = "phase";     // "phase" ή "all"
 
 Το `config.php` γράφεται στον φάκελο **πάνω** από το `public_html` και δεν ανεβαίνει ποτέ στο GitHub.
 
+## Άλλο ποσό (custom amount)
+
+Η 4η επιλογή «Άλλο» ανοίγει πεδίο ποσού (2€ έως 1.000€, ρυθμίζεται στο `index.html`: `customAmountMin` / `customAmountMax`). Το κουμπί πάει στο `supporters-api/checkout.php?amount=7.50&lang=el`, που δημιουργεί Stripe Checkout Session για **μηνιαία** συνδρομή με αυτό το ποσό, με τα ίδια πεδία συναίνεσης/κινητού, και ανακατευθύνει στο Stripe. Μετά την πληρωμή ο υποστηρικτής βλέπει το `thanks.html`. Τα σταθερά ποσά (5/10/20) πηγαίνουν όπως πριν στα Payment Links.
+
+Χρειάζεται το restricted key να έχει **Checkout Sessions: Write** (εκτός από Subscriptions: Read).
+
 ## Mailjet: αυτόματη εγγραφή κάθε υποστηρικτή σε λίστα
 
 Στο `setup.php` συμπληρώνονται το Mailjet API Key και Secret (Account settings → API Key Management). Σε κάθε `checkout.session.completed` ο υποστηρικτής μπαίνει:

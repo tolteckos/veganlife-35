@@ -23,7 +23,7 @@ function sa_config(): array {
     'manual_extra' => 0, 'cache_seconds' => 300, 'notify_emails' => [],
     'from_email' => 'noreply@localhost', 'from_name' => 'Vegan Life · 35',
     'data_dir' => __DIR__ . '/data', 'stripe_api_base' => 'https://api.stripe.com',
-    'campaign_start' => '2026-01-01 00:00:00', 'smtp' => [], 'mailjet' => [],
+    'campaign_start' => '2026-01-01 00:00:00', 'smtp' => [], 'mailjet' => [], 'custom_min' => 2, 'custom_max' => 1000,
   ];
   return $config;
 }
@@ -67,6 +67,24 @@ function sa_stripe_get(string $path, array $query = []): ?array {
   if ($body === false || $status !== 200) { sa_log("stripe GET $path failed: HTTP $status"); return null; }
   $data = json_decode($body, true);
   return is_array($data) ? $data : null;
+}
+
+/* Μία κλήση POST στο Stripe API (form-encoded). Επιστρέφει [status, data, error]. */
+function sa_stripe_post(string $path, array $params): array {
+  $config = sa_config();
+  $ch = curl_init(rtrim($config['stripe_api_base'], '/') . $path);
+  curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => http_build_query($params, '', '&'),
+    CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $config['stripe_restricted_key'], 'Stripe-Version: 2024-06-20'],
+  ]);
+  $body = curl_exec($ch);
+  $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+  $curlError = curl_error($ch);
+  curl_close($ch);
+  $data = is_string($body) ? json_decode($body, true) : null;
+  $error = $curlError !== '' ? $curlError : (string) ($data['error']['message'] ?? '');
+  return [$status, is_array($data) ? $data : [], $error];
 }
 
 /* Μετράει τις ενεργές μηνιαίες συνδρομές που ξεκίνησαν μετά την έναρξη της καμπάνιας.
